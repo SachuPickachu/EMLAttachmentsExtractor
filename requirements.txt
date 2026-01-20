@@ -1,0 +1,6 @@
+# EML Attachment Extractor
+# Uses only Python standard library - no external dependencies required
+# Python 3.7+ required
+
+# For building executables (optional - only needed for developers)
+pyinstaller>=5.0

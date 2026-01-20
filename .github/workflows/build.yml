@@ -1,0 +1,75 @@
+name: Build Executables
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+      
+      - name: Build executable (Mac)
+        if: matrix.os == 'macos-latest'
+        run: |
+          pyinstaller --name="EMLAttachmentExtractor-Mac" \
+            --windowed \
+            --onefile \
+            --hidden-import=extract_attachments \
+            extract_attachments_gui.py
+      
+      - name: Build executable (Windows)
+        if: matrix.os == 'windows-latest'
+        run: |
+          pyinstaller --name="EMLAttachmentExtractor-Windows" \
+            --windowed \
+            --onefile \
+            --hidden-import=extract_attachments \
+            extract_attachments_gui.py
+      
+      - name: Build executable (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          pyinstaller --name="EMLAttachmentExtractor-Linux" \
+            --onefile \
+            --hidden-import=extract_attachments \
+            extract_attachments_gui.py
+          chmod +x dist/EMLAttachmentExtractor-Linux
+      
+      - name: Upload Mac artifact
+        if: matrix.os == 'macos-latest'
+        uses: actions/upload-artifact@v3
+        with:
+          name: EMLAttachmentExtractor-Mac
+          path: dist/EMLAttachmentExtractor-Mac.app
+      
+      - name: Upload Windows artifact
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v3
+        with:
+          name: EMLAttachmentExtractor-Windows
+          path: dist/EMLAttachmentExtractor-Windows.exe
+      
+      - name: Upload Linux artifact
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v3
+        with:
+          name: EMLAttachmentExtractor-Linux
+          path: dist/EMLAttachmentExtractor-Linux
