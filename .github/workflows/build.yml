@@ -73,3 +73,32 @@ jobs:
         with:
           name: EMLAttachmentExtractor-Linux
           path: dist/EMLAttachmentExtractor-Linux
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Download all artifacts
+        uses: actions/download-artifact@v3
+        with:
+          path: artifacts
+      
+      - name: Zip Mac app
+        run: |
+          cd artifacts/EMLAttachmentExtractor-Mac
+          zip -r ../EMLAttachmentExtractor-Mac.zip EMLAttachmentExtractor-Mac.app
+      
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            artifacts/EMLAttachmentExtractor-Mac/EMLAttachmentExtractor-Mac.zip
+            artifacts/EMLAttachmentExtractor-Windows/EMLAttachmentExtractor-Windows.exe
+            artifacts/EMLAttachmentExtractor-Linux/EMLAttachmentExtractor-Linux
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -18,8 +18,9 @@ rm -rf build dist *.spec
 echo "Building application..."
 pyinstaller --name="EMLAttachmentExtractor-Linux" \
     --onefile \
-    --icon=NONE \
     --hidden-import=extract_attachments \
+    --hidden-import=_tkinter \
+    --collect-all tkinter \
     extract_attachments_gui.py
 
 # Check if build was successful
