@@ -223,6 +223,7 @@ If you want to build executables yourself (for distribution or customization):
 ### Prerequisites
 - Python 3.7+ installed
 - PyInstaller installed: `pip install pyinstaller`
+- **Linux only**: `binutils` (for `objdump`): `sudo apt install -y binutils`
 
 ### Building
 
