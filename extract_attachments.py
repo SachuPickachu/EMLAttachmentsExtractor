@@ -178,7 +178,9 @@ class AttachmentExtractor:
         """
         successful = []
         failed = []
-        existing_files = set()
+        # Metadata is written after extraction. Reserve its name before
+        # assigning attachment names, including on case-insensitive volumes.
+        existing_files = {'metadata.txt'} if self.config.get('metadata', False) else set()
         attachment_index = 0
         
         def process_part(part, is_inline_allowed: bool = False):
@@ -213,12 +215,12 @@ class AttachmentExtractor:
             # Handle duplicates
             original_filename = filename
             counter = 0
-            while filename in existing_files:
+            while filename.casefold() in existing_files:
                 counter += 1
                 name, ext = os.path.splitext(original_filename)
                 filename = f'{name}_{counter}{ext}'
             
-            existing_files.add(filename)
+            existing_files.add(filename.casefold())
             
             # Extract attachment data
             try:
