@@ -169,6 +169,18 @@ class AttachmentExtractor:
         except Exception as e:
             return None
     
+    @staticmethod
+    def _attachment_name(filename: str, counter: int) -> str:
+        """Leave room for the duplicate suffix on filesystems with a 255-byte limit."""
+        stem, ext = os.path.splitext(filename)
+        suffix = f'_{counter}' if counter else ''
+        available = 255 - len(suffix)
+        if len((stem[:1] + ext).encode('utf-8')) > available:
+            stem, ext = filename, ''
+        limit = available - len(ext.encode('utf-8'))
+        stem = stem.encode('utf-8')[:limit].decode('utf-8', errors='ignore')
+        return f'{stem}{suffix}{ext}'
+
     def extract_attachments(self, email_obj: email.message.EmailMessage, 
                           output_folder: Path) -> Tuple[List[str], List[str]]:
         """Extract attachments from email object.
@@ -178,7 +190,9 @@ class AttachmentExtractor:
         """
         successful = []
         failed = []
-        existing_files = set()
+        # Metadata is written after extraction. Reserve its name before
+        # assigning attachment names, including on case-insensitive volumes.
+        existing_files = {'metadata.txt'} if self.config.get('metadata', False) else set()
         attachment_index = 0
         
         def process_part(part, is_inline_allowed: bool = False):
@@ -213,12 +227,12 @@ class AttachmentExtractor:
             # Handle duplicates
             original_filename = filename
             counter = 0
-            while filename in existing_files:
+            filename = self._attachment_name(original_filename, counter)
+            while filename.casefold() in existing_files:
                 counter += 1
-                name, ext = os.path.splitext(original_filename)
-                filename = f'{name}_{counter}{ext}'
+                filename = self._attachment_name(original_filename, counter)
             
-            existing_files.add(filename)
+            existing_files.add(filename.casefold())
             
             # Extract attachment data
             try:
