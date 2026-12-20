@@ -17,7 +17,10 @@ class AttachmentNameTests(unittest.TestCase):
         source = folder / 'sample.eml'
         source.write_bytes(message.as_bytes())
         extractor = AttachmentExtractor(folder, folder, {'metadata': metadata})
-        extractor.process_eml_file(source)
+        try:
+            extractor.process_eml_file(source)
+        finally:
+            extractor.close()
         return folder / 'sample'
 
     def test_metadata_does_not_replace_attachments(self):
@@ -32,3 +35,12 @@ class AttachmentNameTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = self.extract(Path(tmp), ['metadata.txt'], False)
             self.assertEqual((output / 'metadata.txt').read_bytes(), bytes([0]))
+
+    def test_duplicate_multibyte_names_fit_the_filesystem_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            name = '\u3042' * 83 + 'ab.txt'
+            output = self.extract(Path(tmp), [name, name, name], False)
+            files = sorted(output.glob('*.txt'))
+            self.assertEqual(len(files), 3)
+            self.assertCountEqual([path.read_bytes() for path in files], [bytes([i]) for i in range(3)])
+            self.assertTrue(all(len(path.name.encode('utf-8')) <= 255 for path in files))
